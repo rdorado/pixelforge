@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "types": ["vite/client"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./*"],
+      "@renderer/*": ["./src/renderer/*"],
+      "@features/*": ["./src/renderer/features/*"],
+      "@shared/*": ["./src/renderer/shared/*"],
+      "@stores/*": ["./src/renderer/stores/*"],
+      "@electron-shared/*": ["./electron/shared/*"]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": ["src", "vite.config.ts", "server.ts"],
+  "exclude": ["dist", "dist-electron", "electron"]
+}

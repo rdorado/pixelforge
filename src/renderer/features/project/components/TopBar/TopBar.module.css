@@ -1,0 +1,226 @@
+.header {
+  height: var(--vf-topbar-height);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--vf-border-default);
+  background-color: var(--vf-bg-surface);
+  padding: 0 var(--vf-space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: relative;
+  z-index: var(--vf-z-popover);
+}
+
+.brandZone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.wordmark {
+  font-family: var(--vf-font-display);
+  font-size: var(--vf-text-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--vf-text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.menuBar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--vf-border-default);
+}
+
+.menuWrapper {
+  position: relative;
+}
+
+.menuTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--vf-radius-sm);
+  background: transparent;
+  color: var(--vf-text-secondary);
+  font-family: var(--vf-font-sans);
+  font-size: var(--vf-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--vf-duration-fast) var(--vf-ease-out),
+    color var(--vf-duration-fast) var(--vf-ease-out),
+    border-color var(--vf-duration-fast) var(--vf-ease-out);
+}
+
+.menuTrigger:hover,
+.menuTriggerOpen {
+  background-color: var(--vf-bg-hover);
+  color: var(--vf-text-primary);
+  border-color: var(--vf-border-subtle);
+}
+
+.menuDropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 196px;
+  padding: 4px;
+  background-color: var(--vf-bg-elevated);
+  border: 1px solid var(--vf-border-strong);
+  border-radius: var(--vf-radius-md);
+  box-shadow: var(--vf-shadow-elevated);
+  z-index: var(--vf-z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--vf-radius-sm);
+  background: transparent;
+  color: var(--vf-text-secondary);
+  font-family: var(--vf-font-sans);
+  font-size: var(--vf-text-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--vf-duration-fast) var(--vf-ease-out),
+    color var(--vf-duration-fast) var(--vf-ease-out);
+}
+
+.menuItem:hover {
+  background-color: var(--vf-bg-active);
+  color: var(--vf-text-primary);
+}
+
+.menuItemLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menuItemIcon {
+  width: 14px;
+  height: 14px;
+  color: var(--vf-text-muted);
+}
+
+.menuItem:hover .menuItemIcon {
+  color: var(--vf-accent-primary-hover);
+}
+
+.menuShortcut {
+  font-family: var(--vf-font-mono);
+  font-size: var(--vf-text-xs);
+  color: var(--vf-text-dim);
+}
+
+.menuDivider {
+  height: 1px;
+  margin: 2px 6px;
+  background-color: var(--vf-border-default);
+}
+
+.sep {
+  color: var(--vf-text-dim);
+  user-select: none;
+}
+
+.projectTitle {
+  font-size: var(--vf-text-sm);
+  color: var(--vf-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.navZone {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+  font-size: var(--vf-text-sm);
+  font-weight: 500;
+}
+
+.sampleGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sampleLabel {
+  color: var(--vf-text-dim);
+  font-size: var(--vf-text-sm);
+}
+
+.select {
+  background-color: var(--vf-bg-elevated);
+  border: 1px solid var(--vf-border-default);
+  border-radius: var(--vf-radius-sm);
+  padding: 4px 8px;
+  font-size: var(--vf-text-sm);
+  color: var(--vf-text-primary);
+}
+
+.select:focus {
+  outline: 1px solid var(--vf-accent-primary-hover);
+}
+
+.navBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+  color: var(--vf-text-secondary);
+  font-size: var(--vf-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color var(--vf-duration-fast) var(--vf-ease-out);
+}
+
+.navBtn:hover {
+  color: var(--vf-text-primary);
+}
+
+.navIcon {
+  width: 14px;
+  height: 14px;
+  color: var(--vf-text-muted);
+}
+
+.hiddenInput {
+  display: none;
+}
+
+.actionZone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}

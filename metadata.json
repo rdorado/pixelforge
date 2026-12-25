@@ -1,0 +1,8 @@
+{
+  "name": "Remix VectorForge",
+  "description": "Non-destructive, node-based hierarchical image processing studio with typed DAG workflows, extensible JS/Python plugins, and Gemini AI assistance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
