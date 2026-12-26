@@ -6,6 +6,7 @@ const __dirname = path.dirname(__filename);
 export function createMainWindow() {
     const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
     const preloadPath = path.resolve(__dirname, "../preload/index.cjs");
+    console.info(`[VectorForge Electron] Creating main window (isDev=${isDev}, preload=${preloadPath})`);
     // Disable Electron's default unstyled Chromium menu bar so our styled in-app menu is primary.
     Menu.setApplicationMenu(null);
     const win = new BrowserWindow({

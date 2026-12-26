@@ -81,11 +81,17 @@ export const platformBridge = {
       const info = await window.vectorforge.getAppInfo();
       return { runtime: "Electron Desktop", ...info };
     }
+    const platform = typeof navigator !== "undefined" ? navigator.platform : "browser";
+    const isWindows = /win/i.test(
+      typeof navigator !== "undefined" ? `${navigator.platform || ""} ${navigator.userAgent || ""}` : ""
+    );
     return {
       runtime: "Web Preview",
       version: "2.0.0",
-      platform: typeof navigator !== "undefined" ? navigator.platform : "browser",
-      pluginsDir: "~/.vectorforge/plugins (Electron desktop only)",
+      platform,
+      pluginsDir: isWindows
+        ? "%USERPROFILE%\\.vectorforge\\plugins (Electron desktop only)"
+        : "~/.vectorforge/plugins (Electron desktop only)",
     };
   },
 
@@ -99,13 +105,22 @@ export const platformBridge = {
 
   async discoverDesktopPlugins(): Promise<Array<Record<string, unknown>>> {
     if (window.vectorforge) {
-      console.info("[VectorForge Plugins] Requesting plugin discovery from Electron desktop bridge…");
+      const info = await window.vectorforge.getAppInfo().catch(() => null);
+      console.info(
+        `[VectorForge Plugins] Requesting plugin discovery from Electron desktop bridge (resolved path: ${info?.pluginsDir ?? "unknown"})…`
+      );
       const result = await window.vectorforge.discoverDesktopPlugins();
       console.info(`[VectorForge Plugins] Electron desktop bridge returned ${result.length} plugin(s)`);
       return result;
     }
+    const isWindows = /win/i.test(
+      typeof navigator !== "undefined" ? `${navigator.platform || ""} ${navigator.userAgent || ""}` : ""
+    );
+    const expectedPath = isWindows
+      ? "%USERPROFILE%\\.vectorforge\\plugins (e.g. C:\\Users\\<YourUsername>\\.vectorforge\\plugins)"
+      : "~/.vectorforge/plugins";
     console.info(
-      "[VectorForge Plugins] Running in Web Preview (no Electron bridge) — skipping local ~/.vectorforge/plugins directory scan"
+      `[VectorForge Plugins] Running in Web Preview (no Electron bridge / window.vectorforge is undefined). Browser security cannot resolve your real OS username or read ${expectedPath}. Launch the Electron desktop app to scan this folder.`
     );
     return [];
   },
