@@ -123,17 +123,24 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.PLUGINS_DISCOVER, async (event) => {
     assertTrustedSender(event);
-    return discoverDesktopPlugins();
+    console.info("[VectorForge Plugins] IPC plugins:discover invoked");
+    const plugins = await discoverDesktopPlugins();
+    console.info(`[VectorForge Plugins] IPC plugins:discover returning ${plugins.length} plugin(s)`);
+    return plugins;
   });
 
   ipcMain.handle(IPC_CHANNELS.PLUGINS_CHECK_PYTHON_DEPS, async (event, deps: unknown) => {
     assertTrustedSender(event);
-    return checkPythonDependencies(Array.isArray(deps) ? deps.map(String) : []);
+    const list = Array.isArray(deps) ? deps.map(String) : [];
+    console.info("[VectorForge Plugins] IPC plugins:check-python-deps invoked", list);
+    return checkPythonDependencies(list);
   });
 
   ipcMain.handle(IPC_CHANNELS.PLUGINS_RUN_PYTHON, async (event, req: unknown) => {
     assertTrustedSender(event);
-    return executePythonPluginSubprocess(req as PythonPluginRunRequest);
+    const typedReq = req as PythonPluginRunRequest;
+    console.info(`[VectorForge Plugins] IPC plugins:run-python invoked for "${typedReq?.pluginId}"`);
+    return executePythonPluginSubprocess(typedReq);
   });
 
   ipcMain.handle(IPC_CHANNELS.AI_DETECT_REGIONS, async (event, req: unknown) => {

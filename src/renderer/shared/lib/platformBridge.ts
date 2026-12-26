@@ -99,8 +99,14 @@ export const platformBridge = {
 
   async discoverDesktopPlugins(): Promise<Array<Record<string, unknown>>> {
     if (window.vectorforge) {
-      return window.vectorforge.discoverDesktopPlugins();
+      console.info("[VectorForge Plugins] Requesting plugin discovery from Electron desktop bridge…");
+      const result = await window.vectorforge.discoverDesktopPlugins();
+      console.info(`[VectorForge Plugins] Electron desktop bridge returned ${result.length} plugin(s)`);
+      return result;
     }
+    console.info(
+      "[VectorForge Plugins] Running in Web Preview (no Electron bridge) — skipping local ~/.vectorforge/plugins directory scan"
+    );
     return [];
   },
 
