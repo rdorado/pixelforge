@@ -11,10 +11,16 @@ import {
   validatePluginCompatibility,
 } from "@features/plugins/services/pluginRegistry";
 import { platformBridge } from "@shared/lib/platformBridge";
+import type { PythonEnvSetupResult, PythonEnvStatus } from "@electron-shared/ipcChannels";
 
 interface PluginStoreState {
   plugins: Record<string, PluginManifest>;
+  pythonEnv: PythonEnvStatus | null;
+  pythonSetupBusy: boolean;
+  lastPythonSetupResult: PythonEnvSetupResult | null;
   discoverDesktopPlugins: () => Promise<void>;
+  refreshPythonEnv: () => Promise<PythonEnvStatus>;
+  setupPythonEnv: (deps?: string[]) => Promise<PythonEnvSetupResult>;
   togglePlugin: (id: string) => void;
   installPlugin: (manifest: PluginManifest) => void;
   removePlugin: (id: string) => void;
@@ -98,11 +104,51 @@ function normalizePorts(rawPorts: unknown, pluginId: string, direction: "in" | "
     });
 }
 
-export const usePluginStore = create<PluginStoreState>((set) => ({
+export const usePluginStore = create<PluginStoreState>((set, get) => ({
   plugins: initialMap,
+  pythonEnv: null,
+  pythonSetupBusy: false,
+  lastPythonSetupResult: null,
+
+  refreshPythonEnv: async () => {
+    const status = await platformBridge.getPythonEnvStatus();
+    set({ pythonEnv: status });
+    return status;
+  },
+
+  setupPythonEnv: async (deps = []) => {
+    set({ pythonSetupBusy: true });
+    try {
+      const result = await platformBridge.setupPythonEnv(deps);
+      set({
+        pythonEnv: result.status,
+        lastPythonSetupResult: result,
+        pythonSetupBusy: false,
+      });
+      if (result.ok) {
+        await get().discoverDesktopPlugins();
+      }
+      return result;
+    } catch (err) {
+      const fallbackStatus = await platformBridge.getPythonEnvStatus();
+      const message = err instanceof Error ? err.message : String(err);
+      const result: PythonEnvSetupResult = {
+        ok: false,
+        step: "detect-python",
+        status: fallbackStatus,
+        installedPackages: [],
+        failedPackages: deps,
+        logs: [message],
+        error: message,
+      };
+      set({ pythonEnv: fallbackStatus, lastPythonSetupResult: result, pythonSetupBusy: false });
+      return result;
+    }
+  },
 
   discoverDesktopPlugins: async () => {
     console.info(`${LOG_PREFIX} Starting discovery (${BUILTIN_PLUGINS.length} built-in plugins registered)`);
+    void get().refreshPythonEnv().catch(() => {});
     let discovered: Array<Record<string, unknown>>;
     try {
       discovered = await platformBridge.discoverDesktopPlugins();

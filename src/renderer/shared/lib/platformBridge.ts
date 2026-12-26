@@ -1,6 +1,8 @@
 import type {
   DetectRegionsRequest,
   PromptWorkflowRequest,
+  PythonEnvSetupResult,
+  PythonEnvStatus,
   PythonPluginRunRequest,
   SuggestPipelineRequest,
   VectorForgeDesktopAPI,
@@ -132,6 +134,38 @@ export const platformBridge = {
       return window.vectorforge.checkPythonDeps(deps);
     }
     return { pythonAvailable: false, missing: deps };
+  },
+
+  async getPythonEnvStatus(): Promise<PythonEnvStatus> {
+    if (window.vectorforge) {
+      return window.vectorforge.getPythonEnvStatus();
+    }
+    const isWindows = /win/i.test(
+      typeof navigator !== "undefined" ? `${navigator.platform || ""} ${navigator.userAgent || ""}` : ""
+    );
+    return {
+      pythonAvailable: false,
+      venvDir: isWindows ? "%USERPROFILE%\\.vectorforge\\.venv" : "~/.vectorforge/.venv",
+      venvReady: false,
+      error: "Python environment setup is only available in Electron Desktop mode.",
+    };
+  },
+
+  async setupPythonEnv(deps: string[] = []): Promise<PythonEnvSetupResult> {
+    if (window.vectorforge) {
+      console.info("[VectorForge Plugins] Running 3-step Python venv setup…", deps);
+      return window.vectorforge.setupPythonEnv(deps);
+    }
+    const status = await this.getPythonEnvStatus();
+    return {
+      ok: false,
+      step: "detect-python",
+      status,
+      installedPackages: [],
+      failedPackages: deps,
+      logs: ["Electron desktop bridge not available in Web Preview mode."],
+      error: "Python environment setup requires Electron Desktop mode.",
+    };
   },
 
   async runPythonPlugin(req: PythonPluginRunRequest): Promise<Record<string, unknown> | null> {

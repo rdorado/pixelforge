@@ -240,3 +240,96 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.envBanner {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--vf-border-default);
+  border-radius: var(--vf-radius-md);
+  background-color: var(--vf-bg-surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.envRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.envInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.envTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--vf-text-sm);
+  font-weight: 600;
+  color: var(--vf-text-primary);
+}
+
+.envSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: var(--vf-text-xs);
+  color: var(--vf-text-muted);
+}
+
+.envStepOk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--vf-accent-vector-hover);
+}
+
+.envStepWarn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--vf-accent-warning);
+}
+
+.envActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.envLogs {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 120px;
+  overflow-y: auto;
+  border: 1px solid var(--vf-border-subtle);
+  border-radius: var(--vf-radius-sm);
+  background-color: var(--vf-bg-app);
+  font-family: var(--vf-font-mono);
+  font-size: var(--vf-text-xs);
+  color: var(--vf-text-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@keyframes vfSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: vfSpin 0.9s linear infinite;
+}
+

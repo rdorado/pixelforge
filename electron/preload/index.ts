@@ -3,6 +3,8 @@ import type {
   DetectRegionsRequest,
   IPC_CHANNELS as IPC_CHANNELS_TYPE,
   PromptWorkflowRequest,
+  PythonEnvSetupResult,
+  PythonEnvStatus,
   PythonPluginRunRequest,
   SuggestPipelineRequest,
   VectorForgeDesktopAPI,
@@ -16,6 +18,8 @@ const CHANNELS: typeof IPC_CHANNELS_TYPE = {
   PLUGINS_DISCOVER: "vf:plugins:discover",
   PLUGINS_RUN_PYTHON: "vf:plugins:run-python",
   PLUGINS_CHECK_PYTHON_DEPS: "vf:plugins:check-python-deps",
+  PLUGINS_GET_PYTHON_ENV: "vf:plugins:get-python-env",
+  PLUGINS_SETUP_PYTHON_ENV: "vf:plugins:setup-python-env",
   AI_DETECT_REGIONS: "vf:ai:detect-regions",
   AI_PROMPT_WORKFLOW: "vf:ai:prompt-workflow",
   AI_SUGGEST_PIPELINE: "vf:ai:suggest-pipeline",
@@ -57,6 +61,10 @@ const desktopApi: VectorForgeDesktopAPI = {
       pythonAvailable: boolean;
       missing: string[];
     }>,
+  getPythonEnvStatus: () =>
+    ipcRenderer.invoke(CHANNELS.PLUGINS_GET_PYTHON_ENV) as Promise<PythonEnvStatus>,
+  setupPythonEnv: (deps?: string[]) =>
+    ipcRenderer.invoke(CHANNELS.PLUGINS_SETUP_PYTHON_ENV, deps) as Promise<PythonEnvSetupResult>,
   runPythonPlugin: (req: PythonPluginRunRequest) =>
     ipcRenderer.invoke(CHANNELS.PLUGINS_RUN_PYTHON, req) as Promise<Record<string, unknown>>,
   aiDetectRegions: (req: DetectRegionsRequest) =>

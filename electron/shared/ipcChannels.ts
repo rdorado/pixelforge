@@ -6,12 +6,34 @@ export const IPC_CHANNELS = {
   PLUGINS_DISCOVER: "vf:plugins:discover",
   PLUGINS_RUN_PYTHON: "vf:plugins:run-python",
   PLUGINS_CHECK_PYTHON_DEPS: "vf:plugins:check-python-deps",
+  PLUGINS_GET_PYTHON_ENV: "vf:plugins:get-python-env",
+  PLUGINS_SETUP_PYTHON_ENV: "vf:plugins:setup-python-env",
   AI_DETECT_REGIONS: "vf:ai:detect-regions",
   AI_PROMPT_WORKFLOW: "vf:ai:prompt-workflow",
   AI_SUGGEST_PIPELINE: "vf:ai:suggest-pipeline",
   APP_GET_INFO: "vf:app:get-info",
   APP_CLOSE_WINDOW: "vf:app:close-window",
 } as const;
+
+export interface PythonEnvStatus {
+  pythonAvailable: boolean;
+  pythonVersion?: string;
+  pythonCommand?: string;
+  venvDir: string;
+  venvReady: boolean;
+  venvPythonPath?: string;
+  error?: string;
+}
+
+export interface PythonEnvSetupResult {
+  ok: boolean;
+  step: "detect-python" | "create-venv" | "install-deps" | "done";
+  status: PythonEnvStatus;
+  installedPackages: string[];
+  failedPackages: string[];
+  logs: string[];
+  error?: string;
+}
 
 export interface DetectRegionsRequest {
   imageDataUrl: string;
@@ -59,6 +81,8 @@ export interface VectorForgeDesktopAPI {
   importImageFile: () => Promise<{ fileName: string; dataUrl: string } | null>;
   discoverDesktopPlugins: () => Promise<Array<Record<string, unknown>>>;
   checkPythonDeps: (deps: string[]) => Promise<{ pythonAvailable: boolean; missing: string[] }>;
+  getPythonEnvStatus: () => Promise<PythonEnvStatus>;
+  setupPythonEnv: (deps?: string[]) => Promise<PythonEnvSetupResult>;
   runPythonPlugin: (req: PythonPluginRunRequest) => Promise<Record<string, unknown>>;
   aiDetectRegions: (req: DetectRegionsRequest) => Promise<unknown>;
   aiPromptWorkflow: (req: PromptWorkflowRequest) => Promise<unknown>;

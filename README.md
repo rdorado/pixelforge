@@ -236,9 +236,78 @@ Rather than embedding huge pixel arrays in JSON, `pluginHost.ts` writes the inpu
     "params": { "strength": 2.0 }
   }
   ```
-- **`stdout` JSON**: `{}` (or `{ "outputImagePath": "...", ...metadata }`). If a file exists at `outputImagePath`, `pluginHost.ts` encodes it back as `imageDataUrl`.
-- **`stderr`**: Logged and surfaced on the node card if exit code is non-zero.
+- **`stdout` JSON**: `{ "outputImagePath": "/tmp/vf-py-xxx/output.png" }` (or `{}` if no image was written). If a file exists at `outputImagePath`, `pluginHost.ts` encodes it back as `imageDataUrl`.
+- **`stderr`**: Logged and surfaced on the node card if exit code is non-zero (always send debug prints to `sys.stderr`, never `print()` to `stdout`).
 - **Note**: `runtime: "python-spec"` is automatically normalized to `"python"`. Declared `dependencies` are verified via `importlib.util.find_spec`.
+
+In Electron Desktop mode, open **Top Bar → Plugins** to run the managed 3-step Python environment setup (detect system Python 3.x → create shared `~/.vectorforge/.venv` / `%USERPROFILE%\.vectorforge\.venv` → install missing `dependencies` via `pip`). You can also install them manually into the active environment:
+```bash
+python3 -m pip install numpy opencv-python pillow
+```
+
+Complete matching `node.py`:
+```python
+import json
+import sys
+import cv2
+import numpy as np
+
+
+def main():
+    try:
+        payload = json.load(sys.stdin)
+    except Exception as exc:
+        sys.stderr.write(f"Invalid JSON input: {exc}\n")
+        sys.exit(1)
+
+    in_path = payload.get("inputImagePath")
+    out_path = payload.get("outputImagePath")
+    params = payload.get("params") or {}
+    strength = float(params.get("strength", 2.0))
+
+    if not in_path or not out_path:
+        print(json.dumps({}))
+        return
+
+    img = cv2.imread(in_path, cv2.IMREAD_UNCHANGED)
+    if img is None:
+        sys.stderr.write(f"Failed to read image: {in_path}\n")
+        sys.exit(1)
+
+    # Apply CLAHE adaptive contrast on luminance (preserving alpha if present)
+    has_alpha = img.ndim == 3 and img.shape[2] == 4
+    alpha = img[:, :, 3] if has_alpha else None
+    bgr = img[:, :, :3] if has_alpha else img
+
+    lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)
+    l_ch, a_ch, b_ch = cv2.split(lab)
+    clahe = cv2.createCLAHE(clipLimit=max(0.1, strength), tileGridSize=(8, 8))
+    l_out = clahe.apply(l_ch)
+    result = cv2.cvtColor(cv2.merge((l_out, a_ch, b_ch)), cv2.COLOR_LAB2BGR)
+
+    if alpha is not None:
+        result = np.dstack((result, alpha))
+
+    if not cv2.imwrite(out_path, result):
+        sys.stderr.write(f"Failed to write image: {out_path}\n")
+        sys.exit(1)
+
+    # Write ONLY the final JSON result to stdout
+    print(json.dumps({"outputImagePath": out_path}))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+> **Zero-Dependency Smoke Test**: To test the plugin pipeline without installing OpenCV/NumPy/Pillow, set `"dependencies": []` in `plugin.vforge.json` and pass the image straight through with Python's standard library:
+> ```python
+> import json, shutil, sys
+> payload = json.load(sys.stdin)
+> if payload.get("inputImagePath") and payload.get("outputImagePath"):
+>     shutil.copyfile(payload["inputImagePath"], payload["outputImagePath"])
+> print(json.dumps({"outputImagePath": payload.get("outputImagePath")}))
+> ```
 
 ### 3.4 Where to Find Loaded Plugins in the UI
 Custom/external plugins (`runtime !== "builtin"`) are always prioritized at the top so they are easy to spot:
@@ -333,7 +402,7 @@ In **Top Bar → Plugins → Custom JS Plugin**, you can write and hot-install s
 
 ### IPC Channels (`electron/shared/ipcChannels.ts`)
 - Dialogs: `vf:project:open-dialog`, `vf:project:save-dialog`, `vf:import:image-dialog`, `vf:export:raster-dialog`
-- Plugins: `vf:plugins:discover`, `vf:plugins:check-python-deps`, `vf:plugins:run-python`
+- Plugins: `vf:plugins:discover`, `vf:plugins:check-python-deps`, `vf:plugins:get-python-env`, `vf:plugins:setup-python-env`, `vf:plugins:run-python`
 - AI: `vf:ai:detect-regions`, `vf:ai:prompt-workflow`, `vf:ai:suggest-pipeline`
 - App: `vf:app:get-info`, `vf:app:close-window`
 

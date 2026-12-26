@@ -17,7 +17,9 @@ import {
   checkPythonDependencies,
   discoverDesktopPlugins,
   executePythonPluginSubprocess,
+  getPythonEnvStatus,
   getUserPluginsDirectory,
+  setupPythonEnvironment,
 } from "./pluginHost.js";
 
 function assertTrustedSender(event: IpcMainInvokeEvent): void {
@@ -134,6 +136,19 @@ export function registerIpcHandlers(): void {
     const list = Array.isArray(deps) ? deps.map(String) : [];
     console.info("[VectorForge Plugins] IPC plugins:check-python-deps invoked", list);
     return checkPythonDependencies(list);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PLUGINS_GET_PYTHON_ENV, async (event) => {
+    assertTrustedSender(event);
+    console.info("[VectorForge Plugins] IPC plugins:get-python-env invoked");
+    return getPythonEnvStatus();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PLUGINS_SETUP_PYTHON_ENV, async (event, deps: unknown) => {
+    assertTrustedSender(event);
+    const list = Array.isArray(deps) ? deps.map(String) : [];
+    console.info("[VectorForge Plugins] IPC plugins:setup-python-env invoked", list);
+    return setupPythonEnvironment(list);
   });
 
   ipcMain.handle(IPC_CHANNELS.PLUGINS_RUN_PYTHON, async (event, req: unknown) => {

@@ -3,7 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 import { IPC_CHANNELS, } from "../shared/ipcChannels.js";
 import { detectRegionsWithGemini, runPromptWorkflowWithGemini, suggestPipelineWithGemini, } from "./aiService.js";
-import { checkPythonDependencies, discoverDesktopPlugins, executePythonPluginSubprocess, getUserPluginsDirectory, } from "./pluginHost.js";
+import { checkPythonDependencies, discoverDesktopPlugins, executePythonPluginSubprocess, getPythonEnvStatus, getUserPluginsDirectory, setupPythonEnvironment, } from "./pluginHost.js";
 function assertTrustedSender(event) {
     const url = event.senderFrame?.url || "";
     const isAllowed = url.startsWith("file://") ||
@@ -106,6 +106,17 @@ export function registerIpcHandlers() {
         const list = Array.isArray(deps) ? deps.map(String) : [];
         console.info("[VectorForge Plugins] IPC plugins:check-python-deps invoked", list);
         return checkPythonDependencies(list);
+    });
+    ipcMain.handle(IPC_CHANNELS.PLUGINS_GET_PYTHON_ENV, async (event) => {
+        assertTrustedSender(event);
+        console.info("[VectorForge Plugins] IPC plugins:get-python-env invoked");
+        return getPythonEnvStatus();
+    });
+    ipcMain.handle(IPC_CHANNELS.PLUGINS_SETUP_PYTHON_ENV, async (event, deps) => {
+        assertTrustedSender(event);
+        const list = Array.isArray(deps) ? deps.map(String) : [];
+        console.info("[VectorForge Plugins] IPC plugins:setup-python-env invoked", list);
+        return setupPythonEnvironment(list);
     });
     ipcMain.handle(IPC_CHANNELS.PLUGINS_RUN_PYTHON, async (event, req) => {
         assertTrustedSender(event);
