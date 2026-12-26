@@ -98,9 +98,17 @@ export const PluginManagerModal: React.FC = () => {
   const [code, setCode] = useState(DEFAULT_CUSTOM_JS);
   const [installError, setInstallError] = useState<string | null>(null);
 
-  const pluginList = Object.values(plugins).filter(
-    (p) => categoryFilter === "All" || p.category === categoryFilter
-  );
+  const pluginList = Object.values(plugins)
+    .filter(
+      (p) =>
+        categoryFilter === "All" ||
+        (categoryFilter === "External" ? p.runtime !== "builtin" : p.category === categoryFilter)
+    )
+    .sort((a, b) => {
+      const aExt = a.runtime === "builtin" ? 1 : 0;
+      const bExt = b.runtime === "builtin" ? 1 : 0;
+      return aExt - bExt;
+    });
 
   const toggleCapability = (cap: PluginCapability) => {
     setCapabilities((prev) =>
@@ -206,7 +214,7 @@ export const PluginManagerModal: React.FC = () => {
 
           {tab === "installed" && (
             <div className={styles.tabGroup} style={{ flexWrap: "wrap" }}>
-              {["All", ...NODE_CATEGORIES].map((c) => (
+              {["All", "External", ...NODE_CATEGORIES].map((c) => (
                 <button
                   key={c}
                   type="button"

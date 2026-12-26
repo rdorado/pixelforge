@@ -563,7 +563,9 @@ export const PropertiesPanel: React.FC = () => {
               </Button>
             </div>
             <div className={styles.paramList}>
-              {Object.values(plugins).map((p) => (
+              {[...Object.values(plugins)]
+                .sort((a, b) => (a.runtime === "builtin" ? 1 : 0) - (b.runtime === "builtin" ? 1 : 0))
+                .map((p) => (
                 <div key={p.id} className={styles.cardBox}>
                   <div className={styles.titleRow}>
                     <strong>{p.name}</strong>

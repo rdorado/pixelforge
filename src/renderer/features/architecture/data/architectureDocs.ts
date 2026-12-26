@@ -58,7 +58,12 @@ All built-in image operations and third-party add-ons share the exact same \`Plu
 
 ### 4.2 Security & Isolation
 - **JavaScript Sandbox**: Shadows browser/Node/Electron globals, checks declared \`capabilities\` (\`image:read\`, \`mask:read\`, etc.), and enforces execution timeouts.
-- **Python Sidecar (\`electron/main/pluginHost.ts\`)**: Validates manifest shape, probes \`numpy/cv2/PIL/scipy\` availability via \`importlib.util.find_spec\`, guards against path traversal, transports binary images through temp files (never huge JSON pixel arrays), and enforces hard process timeouts.`,
+- **Python Sidecar (\`electron/main/pluginHost.ts\`)**: Validates manifest shape, probes \`numpy/cv2/PIL/scipy\` availability via \`importlib.util.find_spec\`, guards against path traversal, transports binary images through temp files (never huge JSON pixel arrays), enforces hard process timeouts, and requires the folder name to match the sanitized \`pluginId\`.
+
+### 4.3 Discovery Logging & Legacy Compatibility
+- Emits structured \`[VectorForge Plugins]\` logs across Electron startup (resolved plugins dir and preload path), IPC handlers, directory scans (skipped entries, symlinks, invalid JSON, missing entrypoints, folder-name mismatches, Python stderr/exit codes), and renderer registration.
+- In Web Preview (no \`window.vectorforge\` bridge), logs explain that local \`%USERPROFILE%\\.vectorforge\\plugins\` (Windows) / \`~/.vectorforge/plugins\` (macOS/Linux) scanning requires Electron Desktop mode.
+- \`usePluginStore\` maps legacy v1.0.0 categories and port \`dataType\` names (with console warnings) and normalizes missing arrays; external plugins appear first in the Add Node menu (**Custom / External Plugins**), Plugin Manager (**External** filter), and Inspector **Plugins** tab.`,
   },
   {
     number: 5,

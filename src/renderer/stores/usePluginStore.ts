@@ -1,6 +1,15 @@
 import { create } from "zustand";
-import type { PluginManifest } from "@shared/types/vectorforge";
-import { BUILTIN_PLUGINS, validatePluginCompatibility } from "@features/plugins/services/pluginRegistry";
+import type {
+  DataType,
+  PluginCategory,
+  PluginManifest,
+  PortDefinition,
+} from "@shared/types/vectorforge";
+import {
+  BUILTIN_PLUGINS,
+  NODE_CATEGORIES,
+  validatePluginCompatibility,
+} from "@features/plugins/services/pluginRegistry";
 import { platformBridge } from "@shared/lib/platformBridge";
 
 interface PluginStoreState {
@@ -15,6 +24,79 @@ const initialMap: Record<string, PluginManifest> = {};
 for (const p of BUILTIN_PLUGINS) initialMap[p.id] = p;
 
 const LOG_PREFIX = "[VectorForge Plugins]";
+
+const LEGACY_CATEGORY_MAP: Record<string, PluginCategory> = {
+  raster: "Filters",
+  color: "Color Adjustments",
+  "color adjustments": "Color Adjustments",
+  filters: "Filters",
+  filter: "Filters",
+  selection: "Threshold / Segmentation",
+  segmentation: "Threshold / Segmentation",
+  threshold: "Threshold / Segmentation",
+  morphology: "Morphology",
+  transform: "Image Transforms",
+  transforms: "Image Transforms",
+  "image transforms": "Image Transforms",
+  compositing: "Compositing",
+  composite: "Compositing",
+  analysis: "Analysis",
+  io: "Input / Output",
+  "input / output": "Input / Output",
+  utility: "Utilities",
+  utilities: "Utilities",
+  vector: "Utilities",
+  ai: "Utilities",
+};
+
+const LEGACY_DATATYPE_MAP: Record<string, DataType> = {
+  RasterImage: "IMAGE",
+  SelectionMask: "MASK",
+  Text: "STRING",
+  Prompt: "STRING",
+  Number: "NUMBER",
+  Boolean: "BOOLEAN",
+  Color: "COLOR",
+};
+
+function normalizeCategory(rawCategory: unknown, pluginId: string): PluginCategory {
+  const raw = String(rawCategory || "").trim();
+  if ((NODE_CATEGORIES as string[]).includes(raw)) {
+    return raw as PluginCategory;
+  }
+  const mapped = LEGACY_CATEGORY_MAP[raw.toLowerCase()];
+  if (mapped) {
+    console.warn(
+      `${LOG_PREFIX} Plugin "${pluginId}" uses legacy/non-standard category "${raw}" — mapped to "${mapped}"`
+    );
+    return mapped;
+  }
+  console.warn(
+    `${LOG_PREFIX} Plugin "${pluginId}" has unknown category "${raw || "(empty)"}" — defaulting to "Utilities"`
+  );
+  return "Utilities";
+}
+
+function normalizePorts(rawPorts: unknown, pluginId: string, direction: "in" | "out"): PortDefinition[] {
+  if (!Array.isArray(rawPorts)) return [];
+  return rawPorts
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
+    .map((entry, idx) => {
+      const rawType = String(entry.dataType || "IMAGE");
+      const dataType = (LEGACY_DATATYPE_MAP[rawType] || rawType) as DataType;
+      if (LEGACY_DATATYPE_MAP[rawType]) {
+        console.warn(
+          `${LOG_PREFIX} Plugin "${pluginId}" ${direction}put port "${String(entry.id || idx)}" uses legacy dataType "${rawType}" — mapped to "${dataType}"`
+        );
+      }
+      return {
+        id: String(entry.id || `${direction}_${idx}`),
+        name: String(entry.name || entry.id || `Port ${idx + 1}`),
+        dataType,
+        required: typeof entry.required === "boolean" ? entry.required : undefined,
+      };
+    });
+}
 
 export const usePluginStore = create<PluginStoreState>((set) => ({
   plugins: initialMap,
@@ -36,8 +118,18 @@ export const usePluginStore = create<PluginStoreState>((set) => ({
       const next = { ...state.plugins };
       for (const raw of discovered) {
         const manifest = raw as unknown as PluginManifest;
+        const category = normalizeCategory(manifest.category, manifest.id);
+        const inputs = normalizePorts(manifest.inputs, manifest.id, "in");
+        const outputs = normalizePorts(manifest.outputs, manifest.id, "out");
         const normalized: PluginManifest = {
           ...manifest,
+          description: typeof manifest.description === "string" ? manifest.description : "",
+          author: typeof manifest.author === "string" ? manifest.author : "Unknown",
+          category,
+          sdkVersion: typeof manifest.sdkVersion === "string" ? manifest.sdkVersion : "2.0.0",
+          inputs,
+          outputs,
+          parameters: Array.isArray(manifest.parameters) ? manifest.parameters : [],
           capabilities: Array.isArray(manifest.capabilities)
             ? manifest.capabilities
             : ["image:read", "image:write"],
@@ -53,12 +145,13 @@ export const usePluginStore = create<PluginStoreState>((set) => ({
         };
         if (check.compatible) {
           console.info(
-            `${LOG_PREFIX} Registered plugin "${finalManifest.id}" (${finalManifest.name} v${finalManifest.version}, runtime=${finalManifest.runtime}, path=${finalManifest.installPath || "n/a"})`
+            `${LOG_PREFIX} Registered plugin "${finalManifest.id}" (${finalManifest.name} v${finalManifest.version}, category="${finalManifest.category}", runtime=${finalManifest.runtime}, enabled=${finalManifest.enabled}, path=${finalManifest.installPath || "n/a"})`
           );
         } else {
           console.warn(
             `${LOG_PREFIX} Registered plugin "${finalManifest.id}" as INCOMPATIBLE: ${finalManifest.compatibilityNote}`,
             {
+              category: finalManifest.category,
               runtime: finalManifest.runtime,
               sdkVersion: finalManifest.sdkVersion,
               installPath: finalManifest.installPath,

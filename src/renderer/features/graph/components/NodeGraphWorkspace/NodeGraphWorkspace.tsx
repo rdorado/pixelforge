@@ -261,13 +261,24 @@ export const NodeGraphWorkspace: React.FC = () => {
         p.id !== "io.region_input" &&
         (!q ||
           p.name.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q))
+          p.id.toLowerCase().includes(q) ||
+          String(p.category || "").toLowerCase().includes(q) ||
+          String(p.description || "").toLowerCase().includes(q))
     );
     const map = new Map<string, typeof list>();
+    // Show external/user-installed plugins first so they are easy to find
+    const external = list.filter((p) => p.runtime !== "builtin");
+    if (external.length > 0) {
+      map.set("Custom / External Plugins", external);
+    }
+    const builtinList = list.filter((p) => p.runtime === "builtin");
     for (const cat of NODE_CATEGORIES) {
-      const items = list.filter((p) => p.category === cat);
+      const items = builtinList.filter((p) => p.category === cat);
       if (items.length > 0) map.set(cat, items);
+    }
+    const unmatched = builtinList.filter((p) => !(NODE_CATEGORIES as string[]).includes(p.category));
+    if (unmatched.length > 0) {
+      map.set("Other", unmatched);
     }
     return map;
   }, [plugins, searchFilter]);
